@@ -11,7 +11,7 @@ function MainLayout() {
           </span>
           <span>Mis gastos</span>
         </Link>
-        <span className="header-caption">Tu resumen personal (santi viola)</span>
+        <span className="header-caption">Tu resumen personal</span>
       </header>
       <main className="page-content">
         <Outlet />

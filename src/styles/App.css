@@ -238,6 +238,34 @@
   padding: 6px 26px;
 }
 
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 26px;
+  border-top: 1px solid var(--border);
+}
+
+.delete-expense-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d64545;
+  border-radius: 8px;
+  background: #fff;
+  color: #b42323;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.delete-expense-button:hover {
+  background: #fff3f3;
+}
+
+.delete-expense-button:focus-visible {
+  outline: 3px solid #f0aaaa;
+  outline-offset: 3px;
+}
+
 .detail-field {
   padding: 18px 0;
 }
