@@ -1,42 +1,57 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import { mockExpenses } from '../data/mockExpenses'
+import { createContext, useContext, useEffect, useState } from "react";
+import {collection,addDoc,deleteDoc,doc,onSnapshot,orderBy,query,serverTimestamp,} from "firebase/firestore";
+import { db } from "../services/firebase";
 
-const STORAGE_KEY = '@expensetracker/expenses'
-const ExpensesContext = createContext(null)
-
-function loadInitialExpenses() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === null) return mockExpenses
-
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : mockExpenses
-  } catch (error) {
-    console.warn('No se pudieron leer los gastos desde localStorage:', error)
-    return mockExpenses
-  }
-}
+const ExpensesContext = createContext();
 
 export function ExpensesProvider({ children }) {
-  const [expenses, setExpenses] = useState(loadInitialExpenses)
-  const [isLoaded] = useState(true)
+  const [expenses, setExpenses] = useState([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
+    const gastosQuery = query(
+      collection(db, "expenses"),
+      orderBy("createdAt", "desc")
+    );
+
+    const unsubscribe = onSnapshot(gastosQuery, (snapshot) => {
+      const listaActualizada = snapshot.docs.map((documento) => {
+        const data = documento.data({ serverTimestamps: "estimate" });
+        return {
+          id: documento.id,
+          ...data,
+          createdAt: data.createdAt?.toDate
+            ? data.createdAt.toDate().toISOString()
+            : new Date().toISOString(),
+        };
+      });
+
+      setExpenses(listaActualizada);
+      setIsLoaded(true);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const addExpense = (nuevoGasto) => {
+    addDoc(collection(db, "expenses"), {
+      title: nuevoGasto.title,
+      amount: Number(nuevoGasto.amount),
+      category: nuevoGasto.category,
+      notes: nuevoGasto.notes || "",
+      createdAt: serverTimestamp(),
+    }).catch((error) => {
+      console.error("Error al guardar el gasto: ", error);
+    });
+  };
+
+  const removeExpense = async (id) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses))
+      await deleteDoc(doc(db, "expenses", id));
     } catch (error) {
-      console.warn('No se pudieron guardar los gastos en localStorage:', error)
+      console.error("Error al eliminar el gasto: ", error);
     }
-  }, [expenses])
-
-  const addExpense = (expense) => {
-    const newExpense = { id: crypto.randomUUID(), ...expense }
-    setExpenses((prev) => [newExpense, ...prev])
-  }
-
-  const removeExpense = (id) => {
-    setExpenses((prev) => prev.filter((expense) => expense.id !== id))
-  }
+  };
 
   return (
     <ExpensesContext.Provider
@@ -44,13 +59,7 @@ export function ExpensesProvider({ children }) {
     >
       {children}
     </ExpensesContext.Provider>
-  )
+  );
 }
 
-export function useExpenses() {
-  const context = useContext(ExpensesContext)
-  if (!context) {
-    throw new Error('useExpenses debe usarse dentro de un ExpensesProvider')
-  }
-  return context
-}
+export const useExpenses = () => useContext(ExpensesContext);
