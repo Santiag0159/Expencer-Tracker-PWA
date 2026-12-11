@@ -1,12 +1,7 @@
 import { Link } from 'react-router-dom'
 import CategoryBadge from './CategoryBadge'
 import { getCategoryIcon } from '../data/categories'
-
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
+import { formatAmount } from '../utils/expenses'
 
 function ExpenseCard({ expense }) {
   return (
@@ -21,7 +16,7 @@ function ExpenseCard({ expense }) {
         </span>
       </span>
       <span className="expense-card-amount">
-        {currencyFormatter.format(expense.amount)}
+        {formatAmount(expense.amount)}
       </span>
       <span className="expense-card-arrow" aria-hidden="true">
         ›

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useExpenses } from '../context/ExpensesContext';
+import { normalizeAmount } from '../utils/expenses';
 import '../styles/NewExpenseModal.css';
 
 const DEFAULT_CATEGORIES = [
@@ -49,8 +50,8 @@ export default function NewExpenseModal({ isOpen, onClose }) {
       return;
     }
 
-    const parsedAmount = Number(amount.replace(',', '.'));
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    const parsedAmount = normalizeAmount(amount);
+    if (parsedAmount === null || parsedAmount <= 0) {
       setError('El monto debe ser un número mayor a cero.');
       return;
     }

@@ -5,12 +5,11 @@ import CategoryBadge from '../components/CategoryBadge'
 import NewExpenseModal from '../components/NewExpenseModal'
 import { useExpenses } from '../context/ExpensesContext'
 import { getCategoryIcon } from '../data/categories'
-
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
+import {
+  countInvalidAmounts,
+  formatAmount,
+  sumAmounts,
+} from '../utils/expenses'
 
 const dateFormatter = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
@@ -22,12 +21,13 @@ function ExpensesScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const { expenses } = useExpenses()
+  const { expenses, syncError } = useExpenses()
+  const invalidAmountCount = countInvalidAmounts(expenses)
 
   const expense = id
     ? expenses.find((item) => item.id === id)
     : undefined
-  const total = expenses.reduce((sum, item) => sum + item.amount, 0)
+  const total = sumAmounts(expenses)
 
   if (id && !expense) {
     return (
@@ -61,7 +61,7 @@ function ExpensesScreen() {
             <div>
               <h1 id="expense-detail-title">{expense.description}</h1>
               <p className="detail-amount">
-                {currencyFormatter.format(expense.amount)}
+                {formatAmount(expense.amount)}
               </p>
             </div>
           </header>
@@ -94,8 +94,19 @@ function ExpensesScreen() {
         <p className="eyebrow">Tu actividad</p>
         <h1 id="expenses-title">Gastos recientes</h1>
         <p className="page-subtitle">
-          {expenses.length} gastos · {currencyFormatter.format(total)} en total
+          {expenses.length} gastos · {formatAmount(total)} en total
         </p>
+        {syncError && (
+          <p className="page-subtitle" role="alert">
+            {syncError}
+          </p>
+        )}
+        {invalidAmountCount > 0 && (
+          <p className="page-subtitle" role="alert">
+            Hay {invalidAmountCount} gastos con un monto no válido. No se
+            incluyen en el total; revisá esos registros en Firebase.
+          </p>
+        )}
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}

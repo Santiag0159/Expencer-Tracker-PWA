@@ -3,17 +3,18 @@ import NewExpenseModal from '../components/NewExpenseModal';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useExpenses } from '../context/ExpensesContext';
+import {
+  countInvalidAmounts,
+  formatAmount,
+  sumAmounts,
+} from '../utils/expenses';
 
 const HomeScreen = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { expenses } = useExpenses();
+  const { expenses, syncError } = useExpenses();
   const navigate = useNavigate();
-  const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const currencyFormatter = new Intl.NumberFormat('es-AR', {
-    style: 'currency',
-    currency: 'ARS',
-    maximumFractionDigits: 0,
-  });
+  const total = sumAmounts(expenses);
+  const invalidAmountCount = countInvalidAmounts(expenses);
 
   return (
     <main className="dashboard-container">
@@ -25,7 +26,12 @@ const HomeScreen = () => {
       <section className="dashboard-content">
         <article className="balance-card">
           <h2>Balance Total</h2>
-          <p className="balance">{currencyFormatter.format(total)}</p>
+          <p className="balance">{formatAmount(total)}</p>
+          {syncError && (
+            <p className="page-subtitle" role="alert">
+              {syncError}
+            </p>
+          )}
           {expenses.length === 0 && (
             <p className="empty-state">
               Todavía no tenés gastos registrados. ¡Agregá el primero!
