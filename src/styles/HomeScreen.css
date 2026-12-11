@@ -5,6 +5,15 @@
   max-width: 640px;
   margin: 0 auto;
 }
+}
+.boton-primario {
+    background: #7354d6;
+    color: white;
+}
+.boton-secundario {
+    background: #ebe9f0;
+    color: #343a40;
+}
 
 .dashboard-header {
   display: grid;

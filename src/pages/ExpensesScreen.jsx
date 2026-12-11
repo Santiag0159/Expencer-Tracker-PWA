@@ -14,6 +14,7 @@ function ExpensesScreen() {
   const { expenses } = useExpenses()
   const total = expenses.reduce((sum, expense) => sum + expense.amount, 0)
 
+
   return (
     <section aria-labelledby="expenses-title">
       <div className="page-heading">
@@ -41,13 +42,21 @@ function ExpensesScreen() {
           + Nuevo Gasto
         </button>
       </div>
-      <ul className="expense-list" aria-label="Lista de gastos">
-        {expenses.map((expense) => (
-          <li key={expense.id}>
-            <ExpenseCard expense={expense} />
-          </li>
-        ))}
-      </ul>
+      {expenses.length === 0 ? (
+        <div className="empty-state">
+          <p>No hay gastos registrados todavía.</p>
+          <p>Tocá "+ Nuevo Gasto" para cargar tu primer movimiento.</p>
+        </div>
+      ) : (
+        <ul className="expense-list" aria-label="Lista de gastos">
+          {expenses.map((expense) => (
+            <li key={expense.id}>
+              <ExpenseCard expense={expense} />
+            </li>
+          ))}
+        </ul>
+      )}
+
 
       <NewExpenseModal
         isOpen={isModalOpen}

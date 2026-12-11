@@ -1,21 +1,57 @@
-import { createContext, useContext, useState } from 'react'
-import { mockExpenses } from '../data/mockExpenses'
+import { createContext, useContext, useEffect, useState } from "react";
+import {collection,addDoc,deleteDoc,doc,onSnapshot,orderBy,query,serverTimestamp,} from "firebase/firestore";
+import { db } from "../services/firebase";
 
-const ExpensesContext = createContext(null)
+const ExpensesContext = createContext();
 
 export function ExpensesProvider({ children }) {
-  const [expenses, setExpenses] = useState(mockExpenses)
+  const [expenses, setExpenses] = useState([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  const [isLoaded] = useState(true)//True temporal
+  useEffect(() => {
+    const gastosQuery = query(
+      collection(db, "expenses"),
+      orderBy("createdAt", "desc")
+    );
 
-  const addExpense = (expense) => {
-    const newExpense = { id: crypto.randomUUID(), ...expense }
-    setExpenses((prev) => [newExpense, ...prev])
-  }
+    const unsubscribe = onSnapshot(gastosQuery, (snapshot) => {
+      const listaActualizada = snapshot.docs.map((documento) => {
+        const data = documento.data({ serverTimestamps: "estimate" });
+        return {
+          id: documento.id,
+          ...data,
+          createdAt: data.createdAt?.toDate
+            ? data.createdAt.toDate().toISOString()
+            : new Date().toISOString(),
+        };
+      });
 
-  const removeExpense = (id) => {
-    setExpenses((prev) => prev.filter((expense) => expense.id !== id))
-  }
+      setExpenses(listaActualizada);
+      setIsLoaded(true);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const addExpense = (nuevoGasto) => {
+    addDoc(collection(db, "expenses"), {
+      title: nuevoGasto.title,
+      amount: Number(nuevoGasto.amount),
+      category: nuevoGasto.category,
+      notes: nuevoGasto.notes || "",
+      createdAt: serverTimestamp(),
+    }).catch((error) => {
+      console.error("Error al guardar el gasto: ", error);
+    });
+  };
+
+  const removeExpense = async (id) => {
+    try {
+      await deleteDoc(doc(db, "expenses", id));
+    } catch (error) {
+      console.error("Error al eliminar el gasto: ", error);
+    }
+  };
 
   const getExpenseById = (id) => expenses.find((expense) => expense.id === id)
 
@@ -25,13 +61,7 @@ export function ExpensesProvider({ children }) {
     >
       {children}
     </ExpensesContext.Provider>
-  )
+  );
 }
 
-export function useExpenses() {
-  const context = useContext(ExpensesContext)
-  if (!context) {
-    throw new Error('useExpenses debe usarse dentro de un ExpensesProvider')
-  }
-  return context
-}
+export const useExpenses = () => useContext(ExpensesContext);
