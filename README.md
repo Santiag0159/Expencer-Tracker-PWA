@@ -21,6 +21,11 @@ cd ExpenseTracker
 npm install
 ``
 
+Configura Firebase: copia `.env.ejemplo` como `.env` y completa las variables
+con la configuración de tu aplicación web de Firebase. El archivo `.env` está
+ignorado por Git; no compartas ni subas sus credenciales. Reinicia Vite después
+de modificarlo.
+
 ## B. Modo Desarrollo (Pruebas en la computadora)
 
 Para trabajar en tu código y ver los cambios en tiempo real en tu PC:
@@ -65,7 +70,27 @@ npm run preview
 
  Abre la URL que te arroja. Ahora podrás ir a las DevTools del navegador -> Application -> Service Workers y probar la app simulando la pérdida de conexión (Offline).
 
-### 2. Flujo de Trabajo y Buenas Prácticas de Git
+ ### 3. Editar gastos y estado de conexión
+
+ * En el detalle de un gasto, elegí **Editar gasto**. El formulario permite cambiar nombre, monto, categoría, fecha y notas. Al guardar, `updateExpense` usa `updateDoc()` sobre el documento existente en Firestore, por lo que no crea un gasto nuevo.
+ * El indicador de la cabecera escucha los eventos `online` y `offline` del navegador y consulta `navigator.onLine`. Es una señal de conectividad del dispositivo, no una confirmación de que Firebase esté disponible.
+ * Firestore tiene caché local persistente habilitada. Si se edita sin conexión, Firestore conserva la escritura local y la sincroniza al recuperar la conexión; la interfaz muestra el estado de conexión.
+ * La app todavía guarda los gastos en la colección compartida `expenses`. La opción `signInAnonymously()` con `users/{uid}/expenses` no se habilitó: implica activar Authentication anónima en Firebase y ajustar las reglas de Firestore antes de separar los datos por usuario.
+
+ Para ejecutar el proyecto en desarrollo:
+
+ ```bash
+ npm install
+ npm run dev
+ ```
+
+ Para revisar la compilación de producción:
+
+ ```bash
+ npm run build
+ ```
+
+ ### 4. Flujo de Trabajo y Buenas Prácticas de Git
 
 El trabajo ordenado en Git es obligatorio para evitar conflictos masivos (merge conflicts).
 
@@ -107,7 +132,7 @@ git push origin feature/us4-noelia-home
 
  Ve a GitHub, crea el PR hacia main y avisa por el grupo para que alguien lo revise y apruebe.
 
-### 3. Consejos útiles para el trabajo colaborativo
+### 5. Consejos útiles para el trabajo colaborativo
 
 * Nuevas Dependencias: Si necesitas instalar una librería nueva (ej. npm install react-icons), avisa inmediatamente por el grupo de chat. Tus compañeros deberán ejecutar npm install en sus computadoras para sincronizar las carpetas node_modules.
 

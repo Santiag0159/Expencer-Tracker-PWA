@@ -12,14 +12,24 @@ const DEFAULT_CATEGORIES = [
   'Otros',
 ];
 
-export default function NewExpenseModal({ isOpen, onClose }) {
-  const dialogRef = useRef(null);
-  const { addExpense } = useExpenses();
+const getToday = () =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+    .toISOString()
+    .split('T')[0];
 
-  const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('');
+export default function NewExpenseModal({ isOpen, onClose, expense = null }) {
+  const dialogRef = useRef(null);
+  const { addExpense, updateExpense } = useExpenses();
+
+  const [description, setDescription] = useState(() => expense?.description || '');
+  const [amount, setAmount] = useState(() =>
+    expense?.amount != null ? String(expense.amount) : '',
+  );
+  const [category, setCategory] = useState(() => expense?.category || '');
+  const [date, setDate] = useState(() => expense?.date || getToday());
+  const [notes, setNotes] = useState(() => expense?.notes || '');
   const [error, setError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -36,12 +46,15 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     setDescription('');
     setAmount('');
     setCategory('');
+    setDate('');
+    setNotes('');
     setError('');
     onClose();
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSaving) return;
 
     const trimmedDescription = description.trim();
     if (!trimmedDescription) {
@@ -60,21 +73,42 @@ export default function NewExpenseModal({ isOpen, onClose }) {
       return;
     }
 
-    addExpense({
-      description: trimmedDescription,
-      amount: parsedAmount,
-      category,
-      date: new Date().toISOString().split('T')[0],
-      notes: '',
-    });
+    if (!date) {
+      setError('Seleccioná una fecha.');
+      return;
+    }
 
-    resetAndClose();
+    setIsSaving(true);
+    setError('');
+
+    try {
+      const updatedExpense = {
+        description: trimmedDescription,
+        amount: parsedAmount,
+        category,
+        date,
+        notes: notes.trim(),
+      };
+
+      if (expense) {
+        await updateExpense(expense.id, updatedExpense);
+      } else {
+        await addExpense(updatedExpense);
+      }
+
+      resetAndClose();
+    } catch (saveError) {
+      console.error('Error al guardar el gasto:', saveError);
+      setError('No se pudo guardar el gasto. Revisá tu conexión e intentá de nuevo.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return createPortal(
     <dialog ref={dialogRef} className="bottom-sheet" onCancel={resetAndClose}>
       <form onSubmit={handleSubmit} className="expense-form" noValidate>
-        <h2>Nuevo Gasto</h2>
+        <h2>{expense ? 'Editar gasto' : 'Nuevo Gasto'}</h2>
 
         {error && <p className="form-error">{error}</p>}
 
@@ -121,12 +155,35 @@ export default function NewExpenseModal({ isOpen, onClose }) {
           </select>
         </div>
 
+        <div className="form-group">
+          <label htmlFor="expenseDate">Fecha</label>
+          <input
+            type="date"
+            id="expenseDate"
+            name="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="expenseNotes">Notas</label>
+          <textarea
+            id="expenseNotes"
+            name="notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows="3"
+          />
+        </div>
+
         <div className="button-group">
           <button type="button" className="btn-cancel" onClick={resetAndClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn-save">
-            Guardar
+          <button type="submit" className="btn-save" disabled={isSaving}>
+            {isSaving ? 'Guardando...' : expense ? 'Guardar cambios' : 'Guardar'}
           </button>
         </div>
       </form>

@@ -1,7 +1,22 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import "../styles/App.css";
 
 function MainLayout() {
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const updateConnectionStatus = () => setIsOnline(navigator.onLine);
+
+    window.addEventListener("online", updateConnectionStatus);
+    window.addEventListener("offline", updateConnectionStatus);
+
+    return () => {
+      window.removeEventListener("online", updateConnectionStatus);
+      window.removeEventListener("offline", updateConnectionStatus);
+    };
+  }, []);
+
   const getNavLinkClass = ({ isActive }) =>
     isActive ? "bottom-nav-link active" : "bottom-nav-link";
 
@@ -15,6 +30,14 @@ function MainLayout() {
           <span>Mis gastos</span>
         </Link>
         <span className="header-caption">Tu resumen personal</span>
+        <span
+          className={`connection-status ${isOnline ? "is-online" : "is-offline"}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="connection-status-dot" aria-hidden="true" />
+          {isOnline ? "Con conexión" : "Sin conexión"}
+        </span>
       </header>
 
       <main className="page-content">

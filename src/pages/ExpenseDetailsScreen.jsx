@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import CategoryBadge from '../components/CategoryBadge'
+import NewExpenseModal from '../components/NewExpenseModal'
 import { useExpenses } from '../context/ExpensesContext'
 import { getCategoryIcon } from '../data/categories'
 
@@ -19,6 +21,7 @@ function ExpenseDetailsScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { getExpenseById, removeExpense } = useExpenses()
+  const [isEditOpen, setIsEditOpen] = useState(false)
   const expense = getExpenseById(id)
 
   if (!expense) {
@@ -91,6 +94,13 @@ function ExpenseDetailsScreen() {
         </dl>
         <footer className="detail-actions">
           <button
+            className="edit-expense-button"
+            type="button"
+            onClick={() => setIsEditOpen(true)}
+          >
+            Editar gasto
+          </button>
+          <button
             className="delete-expense-button"
             type="button"
             onClick={handleDelete}
@@ -99,6 +109,13 @@ function ExpenseDetailsScreen() {
           </button>
         </footer>
       </article>
+      {isEditOpen && (
+        <NewExpenseModal
+          isOpen
+          onClose={() => setIsEditOpen(false)}
+          expense={expense}
+        />
+      )}
     </section>
   )
 }

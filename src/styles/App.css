@@ -42,6 +42,27 @@
   font-weight: 550;
 }
 
+.connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.connection-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #198754;
+}
+
+.connection-status.is-offline .connection-status-dot {
+  background: #c62828;
+}
+
 .page-content {
   width: min(100% - 40px, 760px);
   flex: 1;
@@ -240,11 +261,13 @@
 
 .detail-actions {
   display: flex;
+  gap: 10px;
   justify-content: flex-end;
   padding: 16px 26px;
   border-top: 1px solid var(--border);
 }
 
+.edit-expense-button,
 .delete-expense-button {
   min-height: 44px;
   padding: 0 16px;
@@ -257,10 +280,24 @@
   font-weight: 700;
 }
 
+.edit-expense-button {
+  padding: 0 16px;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.edit-expense-button:hover {
+  filter: brightness(0.96);
+}
+
 .delete-expense-button:hover {
   background: #fff3f3;
 }
 
+.edit-expense-button:focus-visible,
 .delete-expense-button:focus-visible {
   outline: 3px solid #f0aaaa;
   outline-offset: 3px;
@@ -465,7 +502,11 @@
   }
 
   .header-caption {
-    font-size: 12px;
+    display: none;
+  }
+
+  .connection-status {
+    font-size: 11px;
   }
 
   .page-content {

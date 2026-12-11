@@ -1,5 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import {collection,addDoc,deleteDoc,doc,onSnapshot,orderBy,query,serverTimestamp,} from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore";
 import { db } from "../services/firebase";
 
 const ExpensesContext = createContext();
@@ -20,6 +30,12 @@ export function ExpensesProvider({ children }) {
         return {
           id: documento.id,
           ...data,
+          description: data.description || data.title || "",
+          date:
+            data.date ||
+            (data.createdAt?.toDate
+              ? data.createdAt.toDate().toISOString().split("T")[0]
+              : ""),
           createdAt: data.createdAt?.toDate
             ? data.createdAt.toDate().toISOString()
             : new Date().toISOString(),
@@ -33,15 +49,24 @@ export function ExpensesProvider({ children }) {
     return () => unsubscribe();
   }, []);
 
-  const addExpense = (nuevoGasto) => {
-    addDoc(collection(db, "expenses"), {
-      title: nuevoGasto.title,
+  const addExpense = async (nuevoGasto) => {
+    await addDoc(collection(db, "expenses"), {
+      description: nuevoGasto.description,
       amount: Number(nuevoGasto.amount),
       category: nuevoGasto.category,
+      date: nuevoGasto.date,
       notes: nuevoGasto.notes || "",
       createdAt: serverTimestamp(),
-    }).catch((error) => {
-      console.error("Error al guardar el gasto: ", error);
+    });
+  };
+
+  const updateExpense = async (id, updatedExpense) => {
+    await updateDoc(doc(db, "expenses", id), {
+      description: updatedExpense.description,
+      amount: Number(updatedExpense.amount),
+      category: updatedExpense.category,
+      date: updatedExpense.date,
+      notes: updatedExpense.notes || "",
     });
   };
 
@@ -57,7 +82,14 @@ export function ExpensesProvider({ children }) {
 
   return (
     <ExpensesContext.Provider
-      value={{ expenses, isLoaded, addExpense, removeExpense, getExpenseById }}
+      value={{
+        expenses,
+        isLoaded,
+        addExpense,
+        updateExpense,
+        removeExpense,
+        getExpenseById,
+      }}
     >
       {children}
     </ExpensesContext.Provider>
