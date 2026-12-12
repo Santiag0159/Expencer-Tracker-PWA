@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useExpenses } from '../context/ExpensesContext';
 import { normalizeAmount } from '../utils/expenses';
+import { optimizarImagen } from '../utils/optimizarImagen';
 import '../styles/NewExpenseModal.css';
 
 const DEFAULT_CATEGORIES = [
@@ -15,12 +16,19 @@ const DEFAULT_CATEGORIES = [
 
 export default function NewExpenseModal({ isOpen, onClose }) {
   const dialogRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
   const { addExpense } = useExpenses();
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [error, setError] = useState('');
+
+  const [receiptBlob, setReceiptBlob] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [receiptStats, setReceiptStats] = useState(null);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -33,12 +41,59 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const clearReceipt = () => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setReceiptBlob(null);
+    setPreviewUrl('');
+    setReceiptStats(null);
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
+    if (galleryInputRef.current) galleryInputRef.current.value = '';
+  };
+
   const resetAndClose = () => {
     setDescription('');
     setAmount('');
     setCategory('');
     setError('');
+    clearReceipt();
     onClose();
+  };
+
+  const handleImageChange = async (e) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+
+    if (!archivo) return;
+
+    setError('');
+    setIsProcessingImage(true);
+
+    try {
+      const { blob, pesoOriginalKB, pesoOptimizadoKB } = await optimizarImagen(archivo);
+
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+
+      const nuevaUrl = URL.createObjectURL(blob);
+      setReceiptBlob(blob);
+      setPreviewUrl(nuevaUrl);
+      setReceiptStats({ pesoOriginalKB, pesoOptimizadoKB });
+    } catch (err) {
+      setError(err.message || 'No se pudo procesar el comprobante.');
+    } finally {
+      setIsProcessingImage(false);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -122,11 +177,81 @@ export default function NewExpenseModal({ isOpen, onClose }) {
           </select>
         </div>
 
+        <div className="form-group">
+          <label>Comprobante (opcional)</label>
+
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleImageChange}
+            hidden
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+            hidden
+          />
+
+          {!previewUrl ? (
+            <div className="receipt-actions">
+              <button
+                type="button"
+                className="btn-receipt"
+                onClick={() => cameraInputRef.current?.click()}
+                disabled={isProcessingImage}
+              >
+                📷 Fotografiar comprobante
+              </button>
+              <button
+                type="button"
+                className="btn-receipt btn-receipt-secondary"
+                onClick={() => galleryInputRef.current?.click()}
+                disabled={isProcessingImage}
+              >
+                Elegir de la galería
+              </button>
+            </div>
+          ) : (
+            <div className="receipt-preview">
+              <img src={previewUrl} alt="Vista previa del comprobante" />
+              {receiptStats && (
+                <p className="receipt-stats">
+                  Original: {receiptStats.pesoOriginalKB} KB → Optimizada: {receiptStats.pesoOptimizadoKB} KB
+                </p>
+              )}
+              <div className="receipt-actions">
+                <button
+                  type="button"
+                  className="btn-receipt"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={isProcessingImage}
+                >
+                  Volver a tomar
+                </button>
+                <button
+                  type="button"
+                  className="btn-receipt btn-receipt-remove"
+                  onClick={clearReceipt}
+                  disabled={isProcessingImage}
+                >
+                  Quitar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isProcessingImage && <p className="receipt-stats">Optimizando imagen...</p>}
+        </div>
+
         <div className="button-group">
           <button type="button" className="btn-cancel" onClick={resetAndClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn-save">
+          <button type="submit" className="btn-save" disabled={isProcessingImage}>
             Guardar
           </button>
         </div>

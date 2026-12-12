@@ -8,9 +8,9 @@ export async function uploadReceipt(archivo){
 
     const formData = new FormData();
     formData.append("file", archivo);
-    formData.append("upload_present", UPLOAD_PRESET);
+    formData.append("upload_preset", UPLOAD_PRESET);
 
-    const url = `https:///api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
+    const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
     const response = await fetch(url, {
         method: "POST",
         body: formData,
