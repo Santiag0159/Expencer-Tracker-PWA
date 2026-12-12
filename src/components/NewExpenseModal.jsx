@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useExpenses } from '../context/ExpensesContext';
 import { normalizeAmount } from '../utils/expenses';
 import { optimizarImagen } from '../utils/optimizarImagen';
+import useNetworkStatus from '../hooks/useNetworkStatus';
 import '../styles/NewExpenseModal.css';
 
 const DEFAULT_CATEGORIES = [
@@ -19,6 +20,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
   const { addExpense } = useExpenses();
+  const { isOnline } = useNetworkStatus();
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -179,7 +181,11 @@ export default function NewExpenseModal({ isOpen, onClose }) {
 
         <div className="form-group">
           <label>Comprobante (opcional)</label>
-
+          {!isOnline && (
+            <p className="offline-warning" role="status">
+              Sin conexión: la carga de comprobantes está deshabilitada. Podés guardar el gasto sin comprobante igualmente.
+            </p>
+          )}
           <input
             ref={cameraInputRef}
             type="file"
@@ -202,7 +208,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                 type="button"
                 className="btn-receipt"
                 onClick={() => cameraInputRef.current?.click()}
-                disabled={isProcessingImage}
+                disabled={isProcessingImage || !isOnline}
               >
                 📷 Fotografiar comprobante
               </button>
@@ -210,7 +216,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                 type="button"
                 className="btn-receipt btn-receipt-secondary"
                 onClick={() => galleryInputRef.current?.click()}
-                disabled={isProcessingImage}
+                disabled={isProcessingImage || !isOnline}
               >
                 Elegir de la galería
               </button>
@@ -228,7 +234,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                   type="button"
                   className="btn-receipt"
                   onClick={() => cameraInputRef.current?.click()}
-                  disabled={isProcessingImage}
+                  disabled={isProcessingImage || !isOnline}
                 >
                   Volver a tomar
                 </button>

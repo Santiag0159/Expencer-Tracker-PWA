@@ -118,3 +118,18 @@ input, select, button {
   font-size: 0.8rem;
   color: #666;
 }
+
+.offline-warning {
+  margin: 0 0 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff4e5;
+  border: 1px solid #f5c27a;
+  color: #7a4b00;
+  font-size: 0.85rem;
+}
+
+.btn-receipt:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

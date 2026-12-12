@@ -1,7 +1,10 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
+import useNetworkStatus from "../hooks/useNetworkStatus";
 import "../styles/App.css";
 
 function MainLayout() {
+  const { isOnline } = useNetworkStatus();
+
   const getNavLinkClass = ({ isActive }) =>
     isActive ? "bottom-nav-link active" : "bottom-nav-link";
 
@@ -16,6 +19,12 @@ function MainLayout() {
         </Link>
         <span className="header-caption">Tu resumen personal</span>
       </header>
+
+      {!isOnline && (
+        <div className="offline-banner" role="status" aria-live="polite">
+          Sin conexión — Los gastos se guardarán localmente, pero no podrás cargar comprobantes hasta recuperar internet.
+        </div>
+      )}
 
       <main className="page-content">
         <Outlet />
