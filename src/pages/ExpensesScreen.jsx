@@ -3,20 +3,28 @@ import { useNavigate, useParams } from 'react-router-dom'
 import ExpenseCard from '../components/ExpenseCard'
 import CategoryBadge from '../components/CategoryBadge'
 import NewExpenseModal from '../components/NewExpenseModal'
+import CameraCapture from '../components/CameraCapture'
 import { useExpenses } from '../context/ExpensesContext'
 import { getCategoryIcon } from '../data/categories'
-import {countInvalidAmounts,formatAmount,sumAmounts,} from '../utils/expenses'
+import { countInvalidAmounts, formatAmount, sumAmounts } from '../utils/expenses'
 import useNetworkStatus from '../hooks/useNetworkStatus'
 import { optimizarImagen } from '../utils/optimizarImagen'
 import { getReceiptThumbnail, uploadReceipt } from '../services/cloudinary'
-
-
 
 const dateFormatter = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
 })
+
+const hiddenFileInputStyle = {
+  position: 'fixed',
+  top: '-1000px',
+  left: '-1000px',
+  width: '1px',
+  height: '1px',
+  opacity: 0,
+}
 
 function ExpensesScreen() {
   const { id } = useParams()
@@ -28,12 +36,14 @@ function ExpensesScreen() {
   const [receiptError, setReceiptError] = useState('')
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isCameraOpen, setIsCameraOpen] = useState(false)
   const cameraInputRef = useRef(null)
   const galleryInputRef = useRef(null)
 
   useEffect(() => {
     setConfirmingDelete(false)
     setReceiptError('')
+    setIsCameraOpen(false)
   }, [id])
 
   const invalidAmountCount = countInvalidAmounts(expenses)
@@ -41,12 +51,12 @@ function ExpensesScreen() {
     ? expenses.find((item) => item.id === id)
     : undefined
   const total = sumAmounts(expenses)
-  const handleReceiptChange = async (e) => {
-    const archivo = e.target.files?.[0]
-    e.target.value = ''
+
+  const processAndUploadReceipt = async (archivo) => {
     if (!archivo || !expense) return
 
     setReceiptError('')
+    setIsCameraOpen(false)
     setIsUpdatingReceipt(true)
 
     try {
@@ -58,6 +68,13 @@ function ExpensesScreen() {
     } finally {
       setIsUpdatingReceipt(false)
     }
+  }
+
+  const handleReceiptChange = async (e) => {
+    const archivo = e.target.files?.[0]
+    if (!archivo) return
+    await processAndUploadReceipt(archivo)
+    e.target.value = ''
   }
 
   const handleRemoveReceipt = async () => {
@@ -74,6 +91,7 @@ function ExpensesScreen() {
       setIsUpdatingReceipt(false)
     }
   }
+
   const handleDeleteExpense = async () => {
     if (!expense || isDeleting) return
 
@@ -85,6 +103,7 @@ function ExpensesScreen() {
       setIsDeleting(false)
     }
   }
+
   if (id && !expense) {
     return (
       <section className="not-found" aria-labelledby="expense-not-found">
@@ -131,7 +150,9 @@ function ExpensesScreen() {
             <div className="detail-field">
               <dt>Fecha</dt>
               <dd>
-                {dateFormatter.format(new Date(expense.date ? `${expense.date}T00:00:00` : expense.createdAt))}
+                {dateFormatter.format(
+                  new Date(expense.date ? `${expense.date}T00:00:00` : expense.createdAt)
+                )}
               </dd>
             </div>
             <div className="detail-field detail-notes">
@@ -142,13 +163,13 @@ function ExpensesScreen() {
               <dt>Comprobante</dt>
               <dd>
                 {expense.receiptUrl ? (
-                <a href={expense.receiptUrl} target="_blank" rel="noreferrer">
-                  <img
-                    src={getReceiptThumbnail(expense.receiptUrl, 800)}
-                    alt={`Comprobante de ${expense.description}`}
-                    className="detail-receipt-img"
-                  />
-                </a>
+                  <a href={expense.receiptUrl} target="_blank" rel="noreferrer">
+                    <img
+                      src={getReceiptThumbnail(expense.receiptUrl, 800)}
+                      alt={`Comprobante de ${expense.description}`}
+                      className="detail-receipt-img"
+                    />
+                  </a>
                 ) : (
                   <p className="detail-receipt-empty">Sin comprobante adjunto</p>
                 )}
@@ -171,48 +192,61 @@ function ExpensesScreen() {
                   accept="image/*"
                   capture="environment"
                   onChange={handleReceiptChange}
-                  hidden
+                  style={hiddenFileInputStyle}
+                  tabIndex={-1}
                 />
                 <input
                   ref={galleryInputRef}
                   type="file"
                   accept="image/*"
                   onChange={handleReceiptChange}
-                  hidden
+                  style={hiddenFileInputStyle}
+                  tabIndex={-1}
                 />
 
-                <div className="detail-receipt-actions">
-                  <button
-                    type="button"
-                    className="btn-receipt"
-                    onClick={() => cameraInputRef.current?.click()}
-                    disabled={isUpdatingReceipt || !isOnline}
-                  >
-                    {isUpdatingReceipt
-                      ? 'Subiendo...'
-                      : expense.receiptUrl
-                        ? '📷 Cambiar foto'
-                        : '📷 Agregar foto'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-receipt btn-receipt-secondary"
-                    onClick={() => galleryInputRef.current?.click()}
-                    disabled={isUpdatingReceipt || !isOnline}
-                  >
-                    Galería
-                  </button>
-                  {expense.receiptUrl && (
+                {isCameraOpen ? (
+                  <CameraCapture
+                    onCapture={processAndUploadReceipt}
+                    onCancel={() => setIsCameraOpen(false)}
+                    onFallbackSystemCamera={() => {
+                      setIsCameraOpen(false)
+                      cameraInputRef.current?.click()
+                    }}
+                  />
+                ) : (
+                  <div className="detail-receipt-actions">
                     <button
                       type="button"
-                      className="btn-receipt btn-receipt-remove"
-                      onClick={handleRemoveReceipt}
-                      disabled={isUpdatingReceipt}
+                      className="btn-receipt"
+                      onClick={() => setIsCameraOpen(true)}
+                      disabled={isUpdatingReceipt || !isOnline}
                     >
-                      Quitar
+                      {isUpdatingReceipt
+                        ? 'Subiendo...'
+                        : expense.receiptUrl
+                          ? '📷 Cambiar foto'
+                          : '📷 Agregar foto'}
                     </button>
-                  )}
-                </div>
+                    <button
+                      type="button"
+                      className="btn-receipt btn-receipt-secondary"
+                      onClick={() => galleryInputRef.current?.click()}
+                      disabled={isUpdatingReceipt || !isOnline}
+                    >
+                      Galería
+                    </button>
+                    {expense.receiptUrl && (
+                      <button
+                        type="button"
+                        className="btn-receipt btn-receipt-remove"
+                        onClick={handleRemoveReceipt}
+                        disabled={isUpdatingReceipt}
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                )}
               </dd>
             </div>
           </dl>

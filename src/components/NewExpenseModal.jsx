@@ -5,6 +5,7 @@ import { normalizeAmount } from '../utils/expenses';
 import { optimizarImagen } from '../utils/optimizarImagen';
 import { uploadReceipt } from '../services/cloudinary';
 import useNetworkStatus from '../hooks/useNetworkStatus';
+import CameraCapture from './CameraCapture';
 import '../styles/NewExpenseModal.css';
 
 const DEFAULT_CATEGORIES = [
@@ -28,6 +29,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
   const [category, setCategory] = useState('');
   const [error, setError] = useState('');
 
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [receiptBlob, setReceiptBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [receiptStats, setReceiptStats] = useState(null);
@@ -62,6 +64,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     setPreviewUrl('');
     setReceiptStats(null);
     setUploadFailed(false);
+    setIsCameraOpen(false);
     if (cameraInputRef.current) cameraInputRef.current.value = '';
     if (galleryInputRef.current) galleryInputRef.current.value = '';
   };
@@ -72,18 +75,17 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     setCategory('');
     setError('');
     setUploadFailed(false);
+    setIsCameraOpen(false);
     clearReceipt();
     onClose();
   };
 
-  const handleImageChange = async (e) => {
-    const archivo = e.target.files?.[0];
-    e.target.value = '';
-
+  const processImageFile = async (archivo) => {
     if (!archivo) return;
 
     setError('');
     setUploadFailed(false);
+    setIsCameraOpen(false);
     setIsProcessingImage(true);
 
     try {
@@ -102,6 +104,12 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     } finally {
       setIsProcessingImage(false);
     }
+  };
+
+  const handleImageChange = async (e) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    await processImageFile(archivo);
   };
 
   const validateFields = () => {
@@ -281,12 +289,21 @@ export default function NewExpenseModal({ isOpen, onClose }) {
             hidden
           />
 
-          {!previewUrl ? (
+          {isCameraOpen ? (
+            <CameraCapture
+              onCapture={processImageFile}
+              onCancel={() => setIsCameraOpen(false)}
+              onFallbackSystemCamera={() => {
+                setIsCameraOpen(false);
+                cameraInputRef.current?.click();
+              }}
+            />
+          ) : !previewUrl ? (
             <div className="receipt-actions">
               <button
                 type="button"
                 className="btn-receipt"
-                onClick={() => cameraInputRef.current?.click()}
+                onClick={() => setIsCameraOpen(true)}
                 disabled={isProcessingImage || isUploading || !isOnline}
               >
                 📷 Fotografiar comprobante
@@ -312,7 +329,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                 <button
                   type="button"
                   className="btn-receipt"
-                  onClick={() => cameraInputRef.current?.click()}
+                  onClick={() => setIsCameraOpen(true)}
                   disabled={isProcessingImage || isUploading || !isOnline}
                 >
                   Volver a tomar
