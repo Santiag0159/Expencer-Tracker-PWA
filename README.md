@@ -2,6 +2,12 @@
 
 ### ¡Bienvenidos al repositorio del equipo para el Sprint 2! Este archivo contiene la guía definitiva para configurar el entorno de desarrollo local, instalar las dependencias, probar las funciones offline y mantener un flujo de trabajo ordenado mientras construimos nuestra Progressive Web App (PWA) con React y Vite.
 
+## Aplicación publicada
+
+La aplicación está desplegada en Vercel y se puede probar desde este enlace:
+
+**[Abrir Expense Tracker](https://pwa-i4kstbjnl-grupo-8-730a.vercel.app/)**
+
 ### 1. Cómo levantar y probar la aplicación
 
 Vite funciona diferente a Expo. A continuación se detallan los tres modos principales que utilizaremos para levantar y probar la app:
