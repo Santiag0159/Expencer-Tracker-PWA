@@ -1,16 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ExpenseCard from '../components/ExpenseCard'
 import CategoryBadge from '../components/CategoryBadge'
 import NewExpenseModal from '../components/NewExpenseModal'
 import { useExpenses } from '../context/ExpensesContext'
 import { getCategoryIcon } from '../data/categories'
-import {
-  countInvalidAmounts,
-  formatAmount,
-  sumAmounts,
-} from '../utils/expenses'
-
+import {countInvalidAmounts,formatAmount,sumAmounts,} from '../utils/expenses'
+import useNetworkStatus from '../hooks/useNetworkStatus'
+import { optimizarImagen } from '../utils/optimizarImagen'
+import { uploadReceipt } from '../services/cloudinary'
 const dateFormatter = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
   month: 'long',
@@ -21,13 +19,50 @@ function ExpensesScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const { expenses, syncError } = useExpenses()
+  const { expenses, syncError, updateExpense } = useExpenses()
+  const { isOnline } = useNetworkStatus()
+  const [isUpdatingReceipt, setIsUpdatingReceipt] = useState(false)
+  const [receiptError, setReceiptError] = useState('')
+  const cameraInputRef = useRef(null)
+  const galleryInputRef = useRef(null)
   const invalidAmountCount = countInvalidAmounts(expenses)
-
   const expense = id
     ? expenses.find((item) => item.id === id)
     : undefined
   const total = sumAmounts(expenses)
+  const handleReceiptChange = async (e) => {
+    const archivo = e.target.files?.[0]
+    e.target.value = ''
+    if (!archivo || !expense) return
+
+    setReceiptError('')
+    setIsUpdatingReceipt(true)
+
+    try {
+      const { blob } = await optimizarImagen(archivo)
+      const secureUrl = await uploadReceipt(blob)
+      await updateExpense(expense.id, { receiptUrl: secureUrl })
+    } catch (err) {
+      setReceiptError(err.message || 'No se pudo actualizar el comprobante.')
+    } finally {
+      setIsUpdatingReceipt(false)
+    }
+  }
+
+  const handleRemoveReceipt = async () => {
+    if (!expense) return
+
+    setReceiptError('')
+    setIsUpdatingReceipt(true)
+
+    try {
+      await updateExpense(expense.id, { receiptUrl: null })
+    } catch {
+      setReceiptError('No se pudo quitar el comprobante.')
+    } finally {
+      setIsUpdatingReceipt(false)
+    }
+  }
 
   if (id && !expense) {
     return (
@@ -75,12 +110,89 @@ function ExpensesScreen() {
             <div className="detail-field">
               <dt>Fecha</dt>
               <dd>
-                {dateFormatter.format(new Date(`${expense.date}T00:00:00`))}
+                {dateFormatter.format(new Date(expense.date ? `${expense.date}T00:00:00` : expense.createdAt))}
               </dd>
             </div>
             <div className="detail-field detail-notes">
               <dt>Notas</dt>
               <dd>{expense.notes || 'Sin notas'}</dd>
+            </div>
+            <div className="detail-field detail-receipt">
+              <dt>Comprobante</dt>
+              <dd>
+                {expense.receiptUrl ? (
+                  <a href={expense.receiptUrl} target="_blank" rel="noreferrer">
+                    <img
+                      src={expense.receiptUrl}
+                      alt={`Comprobante de ${expense.description}`}
+                      className="detail-receipt-img"
+                    />
+                  </a>
+                ) : (
+                  <p className="detail-receipt-empty">Sin comprobante adjunto</p>
+                )}
+
+                {!isOnline && (
+                  <p className="offline-warning" role="status">
+                    Sin conexión: necesitás internet para subir o cambiar el comprobante.
+                  </p>
+                )}
+
+                {receiptError && (
+                  <p className="form-error" role="alert">
+                    {receiptError}
+                  </p>
+                )}
+
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleReceiptChange}
+                  hidden
+                />
+                <input
+                  ref={galleryInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleReceiptChange}
+                  hidden
+                />
+
+                <div className="detail-receipt-actions">
+                  <button
+                    type="button"
+                    className="btn-receipt"
+                    onClick={() => cameraInputRef.current?.click()}
+                    disabled={isUpdatingReceipt || !isOnline}
+                  >
+                    {isUpdatingReceipt
+                      ? 'Subiendo...'
+                      : expense.receiptUrl
+                        ? '📷 Cambiar foto'
+                        : '📷 Agregar foto'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-receipt btn-receipt-secondary"
+                    onClick={() => galleryInputRef.current?.click()}
+                    disabled={isUpdatingReceipt || !isOnline}
+                  >
+                    Galería
+                  </button>
+                  {expense.receiptUrl && (
+                    <button
+                      type="button"
+                      className="btn-receipt btn-receipt-remove"
+                      onClick={handleRemoveReceipt}
+                      disabled={isUpdatingReceipt}
+                    >
+                      Quitar
+                    </button>
+                  )}
+                </div>
+              </dd>
             </div>
           </dl>
         </article>

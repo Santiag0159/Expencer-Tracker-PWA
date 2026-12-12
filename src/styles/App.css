@@ -499,3 +499,32 @@
   color: #f6c978;
   border-bottom-color: #5c4318;
 }
+
+.detail-receipt {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+}
+
+.detail-receipt-img {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.detail-receipt-empty {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.detail-receipt-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
