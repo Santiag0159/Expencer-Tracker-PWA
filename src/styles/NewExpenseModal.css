@@ -3,16 +3,19 @@
   margin: auto auto 0 auto; /* Lo pega a la parte inferior */
   width: 100%;
   max-width: 600px;
-  border: none;
+  border: 1px solid var(--border);
+  border-bottom: none;
   border-radius: 16px 16px 0 0;
   padding: 24px;
   box-sizing: border-box;
+  background-color: var(--surface);
+  color: var(--text-h);
   animation: slideUp 0.3s ease-out forwards;
 }
 
 /* Oscurece el fondo de la pantalla (criterio de validación) */
 .bottom-sheet::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.6);
 }
 
 /* Animación de entrada desde abajo */
@@ -28,19 +31,37 @@
   gap: 16px;
 }
 
+.expense-form h2 {
+  margin: 0;
+  color: var(--text-h);
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-/* Criterio de validación: mínimo 44px para controles táctiles */
-input, select, button {
+.form-group label {
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+input,
+select,
+button {
   min-height: 44px;
   font-size: 16px; /* 16px evita el auto-zoom en Safari/iOS */
-  border: 1px solid #ccc;
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px 12px;
+}
+
+.expense-form input,
+.expense-form select {
+  background-color: var(--bg);
+  color: var(--text-h);
 }
 
 .button-group {
@@ -55,10 +76,20 @@ input, select, button {
   cursor: pointer;
 }
 
+.btn-cancel {
+  background-color: var(--border);
+  color: var(--text-h);
+  border: none;
+}
+
 .btn-save {
   background-color: #005000;
   color: white;
   border: none;
+}
+
+:root[data-theme="dark"] .btn-save {
+  background-color: #15803d;
 }
 
 .form-error {
@@ -71,6 +102,12 @@ input, select, button {
   margin: 0;
 }
 
+:root[data-theme="dark"] .form-error {
+  color: #fca5a5;
+  background-color: #3b1818;
+  border-color: #7f1d1d;
+}
+
 .receipt-actions {
   display: flex;
   gap: 8px;
@@ -80,10 +117,10 @@ input, select, button {
 .btn-receipt {
   flex: 1;
   padding: 10px 12px;
-  border: 1px solid #d0cdd8;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #f4f2f8;
-  color: #1f1b2e;
+  background: var(--bg);
+  color: var(--text-h);
   font-size: 0.9rem;
   cursor: pointer;
 }
@@ -98,6 +135,12 @@ input, select, button {
   color: #b3261e;
 }
 
+:root[data-theme="dark"] .btn-receipt-remove {
+  border-color: #7f1d1d;
+  background: #3b1818;
+  color: #fca5a5;
+}
+
 .receipt-preview {
   display: flex;
   flex-direction: column;
@@ -109,14 +152,14 @@ input, select, button {
   max-height: 200px;
   object-fit: contain;
   border-radius: 8px;
-  border: 1px solid #e0dce8;
-  background: #f8f7fb;
+  border: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .receipt-stats {
   margin: 0;
   font-size: 0.8rem;
-  color: #666;
+  color: var(--muted);
 }
 
 .offline-warning {
@@ -127,6 +170,12 @@ input, select, button {
   border: 1px solid #f5c27a;
   color: #7a4b00;
   font-size: 0.85rem;
+}
+
+:root[data-theme="dark"] .offline-warning {
+  background: #2e2412;
+  border-color: #5c4318;
+  color: #f6c978;
 }
 
 .btn-receipt:disabled {
