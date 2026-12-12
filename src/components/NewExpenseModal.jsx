@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { useExpenses } from '../context/ExpensesContext';
 import { normalizeAmount } from '../utils/expenses';
 import { optimizarImagen } from '../utils/optimizarImagen';
+import { uploadReceipt } from '../services/cloudinary';
 import useNetworkStatus from '../hooks/useNetworkStatus';
+import CameraCapture from './CameraCapture';
 import '../styles/NewExpenseModal.css';
 
 const DEFAULT_CATEGORIES = [
@@ -27,10 +29,13 @@ export default function NewExpenseModal({ isOpen, onClose }) {
   const [category, setCategory] = useState('');
   const [error, setError] = useState('');
 
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [receiptBlob, setReceiptBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [receiptStats, setReceiptStats] = useState(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadFailed, setUploadFailed] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -58,6 +63,8 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     setReceiptBlob(null);
     setPreviewUrl('');
     setReceiptStats(null);
+    setUploadFailed(false);
+    setIsCameraOpen(false);
     if (cameraInputRef.current) cameraInputRef.current.value = '';
     if (galleryInputRef.current) galleryInputRef.current.value = '';
   };
@@ -67,17 +74,18 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     setAmount('');
     setCategory('');
     setError('');
+    setUploadFailed(false);
+    setIsCameraOpen(false);
     clearReceipt();
     onClose();
   };
 
-  const handleImageChange = async (e) => {
-    const archivo = e.target.files?.[0];
-    e.target.value = '';
-
+  const processImageFile = async (archivo) => {
     if (!archivo) return;
 
     setError('');
+    setUploadFailed(false);
+    setIsCameraOpen(false);
     setIsProcessingImage(true);
 
     try {
@@ -98,43 +106,119 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     }
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleImageChange = async (e) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    await processImageFile(archivo);
+  };
 
+  const validateFields = () => {
     const trimmedDescription = description.trim();
     if (!trimmedDescription) {
       setError('El nombre del gasto no puede estar vacío.');
-      return;
+      return null;
     }
 
     const parsedAmount = normalizeAmount(amount);
     if (parsedAmount === null || parsedAmount <= 0) {
       setError('El monto debe ser un número mayor a cero.');
-      return;
+      return null;
     }
 
     if (!category) {
       setError('Seleccioná una categoría.');
-      return;
+      return null;
     }
 
-    addExpense({
+    return {
       description: trimmedDescription,
       amount: parsedAmount,
       category,
+    };
+  };
+
+  const saveExpense = (datosValidos, receiptUrl) => {
+    addExpense({
+      description: datosValidos.description,
+      amount: datosValidos.amount,
+      category: datosValidos.category,
       date: new Date().toISOString().split('T')[0],
       notes: '',
+      receiptUrl,
     });
 
     resetAndClose();
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isUploading || isProcessingImage) return;
+
+    const datosValidos = validateFields();
+    if (!datosValidos) return;
+
+    setError('');
+    setUploadFailed(false);
+
+    if (!receiptBlob) {
+      saveExpense(datosValidos, null);
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const secureUrl = await uploadReceipt(receiptBlob);
+      saveExpense(datosValidos, secureUrl);
+    } catch (err) {
+      setUploadFailed(true);
+      setError(
+        err.message ||
+          'No se pudo subir el comprobante. Revisá tu conexión e intentá nuevamente.'
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSaveWithoutReceipt = () => {
+    if (isUploading || isProcessingImage) return;
+
+    const datosValidos = validateFields();
+    if (!datosValidos) return;
+
+    saveExpense(datosValidos, null);
+  };
+
+  const handleDialogCancel = (e) => {
+    if (isUploading) {
+      e.preventDefault();
+      return;
+    }
+    resetAndClose();
+  };
+
   return createPortal(
-    <dialog ref={dialogRef} className="bottom-sheet" onCancel={resetAndClose}>
+    <dialog ref={dialogRef} className="bottom-sheet" onCancel={handleDialogCancel}>
       <form onSubmit={handleSubmit} className="expense-form" noValidate>
         <h2>Nuevo Gasto</h2>
 
         {error && <p className="form-error">{error}</p>}
+
+        {uploadFailed && !isUploading && (
+          <div className="receipt-actions">
+            <button type="submit" className="btn-receipt">
+              Reintentar
+            </button>
+            <button
+              type="button"
+              className="btn-receipt btn-receipt-secondary"
+              onClick={handleSaveWithoutReceipt}
+            >
+              Guardar sin comprobante
+            </button>
+          </div>
+        )}
 
         <div className="form-group">
           <label htmlFor="expenseName">Nombre del gasto</label>
@@ -144,6 +228,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
             name="name"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            disabled={isUploading}
             required
           />
         </div>
@@ -157,6 +242,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
+            disabled={isUploading}
             required
           />
         </div>
@@ -168,6 +254,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
             name="category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
+            disabled={isUploading}
             required
           >
             <option value="">Seleccionar...</option>
@@ -202,13 +289,22 @@ export default function NewExpenseModal({ isOpen, onClose }) {
             hidden
           />
 
-          {!previewUrl ? (
+          {isCameraOpen ? (
+            <CameraCapture
+              onCapture={processImageFile}
+              onCancel={() => setIsCameraOpen(false)}
+              onFallbackSystemCamera={() => {
+                setIsCameraOpen(false);
+                cameraInputRef.current?.click();
+              }}
+            />
+          ) : !previewUrl ? (
             <div className="receipt-actions">
               <button
                 type="button"
                 className="btn-receipt"
-                onClick={() => cameraInputRef.current?.click()}
-                disabled={isProcessingImage || !isOnline}
+                onClick={() => setIsCameraOpen(true)}
+                disabled={isProcessingImage || isUploading || !isOnline}
               >
                 📷 Fotografiar comprobante
               </button>
@@ -216,7 +312,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                 type="button"
                 className="btn-receipt btn-receipt-secondary"
                 onClick={() => galleryInputRef.current?.click()}
-                disabled={isProcessingImage || !isOnline}
+                disabled={isProcessingImage || isUploading || !isOnline}
               >
                 Elegir de la galería
               </button>
@@ -233,8 +329,8 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                 <button
                   type="button"
                   className="btn-receipt"
-                  onClick={() => cameraInputRef.current?.click()}
-                  disabled={isProcessingImage || !isOnline}
+                  onClick={() => setIsCameraOpen(true)}
+                  disabled={isProcessingImage || isUploading || !isOnline}
                 >
                   Volver a tomar
                 </button>
@@ -242,7 +338,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                   type="button"
                   className="btn-receipt btn-receipt-remove"
                   onClick={clearReceipt}
-                  disabled={isProcessingImage}
+                  disabled={isProcessingImage || isUploading}
                 >
                   Quitar
                 </button>
@@ -251,14 +347,28 @@ export default function NewExpenseModal({ isOpen, onClose }) {
           )}
 
           {isProcessingImage && <p className="receipt-stats">Optimizando imagen...</p>}
+          {isUploading && (
+            <p className="receipt-stats" role="status">
+              Subiendo comprobante...
+            </p>
+          )}
         </div>
 
         <div className="button-group">
-          <button type="button" className="btn-cancel" onClick={resetAndClose}>
+          <button
+            type="button"
+            className="btn-cancel"
+            onClick={resetAndClose}
+            disabled={isUploading}
+          >
             Cancelar
           </button>
-          <button type="submit" className="btn-save" disabled={isProcessingImage}>
-            Guardar
+          <button
+            type="submit"
+            className="btn-save"
+            disabled={isProcessingImage || isUploading}
+          >
+            {isUploading ? 'Subiendo comprobante...' : 'Guardar'}
           </button>
         </div>
       </form>

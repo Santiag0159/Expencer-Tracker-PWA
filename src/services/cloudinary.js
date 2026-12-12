@@ -23,11 +23,10 @@ export async function uploadReceipt(archivo){
     return data.secure_url;
 }
 
-export async function getReceitoThumbnail(url, ancho = 200){
-    if(!url || !url.includes("/upload/")){
-        return url;
-    }
+export function getReceiptThumbnail(url, ancho = 200) {
+  if (!url || !url.includes("/upload/")) {
+    return url;
+  }
 
-    return url.replace("/upload/", `/upload/w_${ancho},q_auto,f_auto/`);
-
+  return url.replace("/upload/", `/upload/w_${ancho},q_auto,f_auto/`);
 }

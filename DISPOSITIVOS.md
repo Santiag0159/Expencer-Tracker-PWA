@@ -24,6 +24,16 @@ Para la captura se implementaron dos `<input type="file" accept="image/*">` ocul
 
 ---
 
+## Subida de comprobantes y manejo sin conexión (US #4)
+
+A diferencia de `addDoc()` de Firestore —que cuenta con caché local persistente y permite cerrar el formulario de inmediato sin esperar respuesta del servidor—, la subida de imágenes a Cloudinary requiere conexión activa para obtener la `secure_url`.
+
+Para resolver este escenario sin bloquear la aplicación:
+
+1. **Con conexión y con comprobante:** al presionar *Guardar*, el modal espera la respuesta de `uploadReceipt()`, muestra el estado `"Subiendo comprobante..."` y deshabilita los botones para evitar envíos duplicados. Una vez recibida la `secure_url`, llama a `addExpense()` pasando `receiptUrl` (nunca se guarda la imagen ni base64 en Firestore).
+2. **Sin comprobante:** se llama directamente a `addExpense()` con `receiptUrl: null` y se cierra el formulario de forma inmediata, manteniendo el soporte offline del Sprint 3.
+3. **Sin conexión o fallo en la subida:** si el dispositivo está offline al abrir el formulario, se avisa al usuario y se deshabilita la carga de fotos. Si la conexión se corta luego de seleccionar la imagen y falla `uploadReceipt()`, se captura el error, se reactiva el formulario y se ofrecen dos acciones explícitas: **Reintentar** o **Guardar sin comprobante** (`receiptUrl: null`).
+
 ## US #5: Sensor de Red
 
 ### 1. Qué sensor usamos y para qué
@@ -68,3 +78,17 @@ En React Native no existe `navigator.onLine` como en el navegador. Se usa la lib
 ![Edge: conectado, con datos de conexión](capturas/edge-connection.jpeg)
 ![Brave: conectado, sin navigator.connection](capturas/brave-sin-connection.jpeg)
 ![Estado fuera de línea](capturas/offline.jpeg)
+
+## Captura personalizada con `getUserMedia()` vs. cámara del sistema (Bonus)
+
+Para mejorar el encuadre de tickets se implementó `CameraCapture` usando `navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })` con un recuadro guía superpuesto sobre el `<video>` y captura mediante `<canvas>`.
+
+| Criterio | Captura personalizada (`getUserMedia()`) | Cámara del sistema (`<input capture="environment">`) |
+| :--- | :--- | :--- |
+| **Guía visual de encuadre** | Permite dibujar un recuadro guía sobre la vista en vivo para alinear el ticket. | Usa la interfaz estándar del sistema operativo, sin guías propias de la app. |
+| **Flujo dentro de la PWA** | No abandona la aplicación ni suspende la pestaña en dispositivos con poca RAM. | Abre una actividad externa de cámara; en algunos móviles Android puede recargar la PWA al volver. |
+| **Controles de hardware** | Básicos (depende de los constraints soportados por el navegador; sin flash/zoom nativo salvo APIs avanzadas). | Acceso completo a flash, zoom táctil, enfoque macro, modo noche y HDR del fabricante. |
+| **Permisos y contexto seguro** | Requiere permiso explícito de cámara en el navegador y contexto seguro (`HTTPS` o `localhost`). | Delega el permiso a la app de cámara nativa del teléfono. |
+
+Como respaldo ante equipos sin webcam o permisos denegados, el componente captura el error y ofrece volver al selector nativo del sistema o a la galería.
+

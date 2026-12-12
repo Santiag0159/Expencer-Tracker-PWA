@@ -6,6 +6,7 @@ const DEFAULT_SETTINGS = {
   notifications: true,
   monthlySummary: false,
   compactView: false,
+  darkMode: false,
 }
 
 function loadInitialSettings() {
@@ -28,6 +29,12 @@ function SettingsScreen() {
   const [settings, setSettings] = useState(loadInitialSettings)
 
   useEffect(() => {
+    if (settings.darkMode) {
+      document.documentElement.dataset.theme = 'dark'
+    } else {
+      delete document.documentElement.dataset.theme
+    }
+
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
     } catch (error) {
@@ -53,6 +60,21 @@ function SettingsScreen() {
       </div>
 
       <div className="settings-list">
+        <label className="settings-item">
+          <div className="settings-copy">
+            <span className="settings-title">Modo oscuro</span>
+            <span className="settings-desc">
+              Usar una paleta oscura para reducir el cansancio visual.
+            </span>
+          </div>
+          <input
+            type="checkbox"
+            role="switch"
+            className="settings-switch"
+            checked={settings.darkMode}
+            onChange={() => handleToggle('darkMode')}
+          />
+        </label>
         <label className="settings-item">
           <div className="settings-copy">
             <span className="settings-title">Notificaciones de gastos</span>

@@ -493,3 +493,102 @@
   font-weight: 500;
   text-align: center;
 }
+
+:root[data-theme="dark"] .offline-banner {
+  background-color: #2e2412;
+  color: #f6c978;
+  border-bottom-color: #5c4318;
+}
+
+.detail-receipt {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+}
+
+.detail-receipt-img {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.detail-receipt-empty {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.detail-receipt-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.expense-card-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.detail-danger-zone {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.detail-delete-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.detail-delete-text {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.detail-delete-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.btn-delete-expense {
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #ef4444;
+  background: transparent;
+  color: #ef4444;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-delete-expense:hover:not(:disabled) {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.btn-delete-cancel {
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.btn-delete-expense:disabled,
+.btn-delete-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

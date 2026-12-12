@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import {collection,addDoc,deleteDoc,doc,onSnapshot,serverTimestamp,writeBatch,} from "firebase/firestore";
+import { collection, addDoc, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { normalizeAmount } from "../utils/expenses";
 
@@ -117,6 +117,7 @@ export function ExpensesProvider({ children }) {
       amount,
       category: nuevoGasto.category,
       notes: nuevoGasto.notes || "",
+      receiptUrl: nuevoGasto.receiptUrl ?? null,
       createdAt: serverTimestamp(),
     }).catch((error) => {
       console.error("Error al guardar el gasto: ", error);
@@ -131,9 +132,18 @@ export function ExpensesProvider({ children }) {
     }
   };
 
+  const updateExpense = async (id, cambios) => {
+  try {
+    await updateDoc(doc(db, "expenses", id), cambios);
+  } catch (error) {
+    console.error("Error al actualizar el gasto: ", error);
+    throw error;
+  }
+};
+
   return (
     <ExpensesContext.Provider
-      value={{ expenses, isLoaded, syncError, addExpense, removeExpense }}
+      value={{ expenses, isLoaded, syncError, addExpense, removeExpense, updateExpense }}
     >
       {children}
     </ExpensesContext.Provider>

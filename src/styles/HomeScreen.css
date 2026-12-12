@@ -2,72 +2,90 @@
 .dashboard-container {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
-    font-family: sans-serif;
-    background-color: #f8f9fa;
-    padding: 16px
+    font-family: inherit;
+    background-color: transparent;
+    padding: 16px;
 }
+
 .dashboard-header {
     display: flex;
     flex-direction: column;
     align-items: center;
     margin-bottom: 24px;
+    text-align: center;
 }
+
 .dashboard-header h1 {
     font-size: 24px;
     margin: 0;
-    color: #343a40;
+    color: var(--text-h);
 }
+
+.dashboard-header p {
+    margin: 8px 0 0;
+    color: var(--text);
+}
+
 .dashboard-content {
     display: flex;
     flex-direction: column;
     gap: 16px;
     flex: 1;
 }
+
 .balance-card {
     display: flex;
     flex-direction: column;
-    background-color: #ffffff;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 24px;
     align-items: center;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: var(--shadow);
 }
+
 .balance-card h2 {
     font-size: 20px;
     margin: 0;
-    color: #495057;
+    color: var(--text);
 }
+
 .balance {
     margin: 12px 0 0;
-    color: #343a40;
+    color: var(--text-h);
     font-size: 32px;
     font-weight: 700;
 }
+
 .empty-state {
     margin: 12px 0 0;
-    color: #6c757d;
+    color: var(--muted);
     text-align: center;
 }
+
 .dashboard-actions {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
+
 .boton-primario, .boton-secundario {
     padding: 12px;
     font-size: 1rem;
     border: none;
     border-radius: 8px;
     cursor: pointer;
+    font-weight: 600;
 }
+
 .boton-primario {
-    background: #7354d6;
-    color: white;
+    background: var(--accent);
+    color: #ffffff;
 }
+
 .boton-secundario {
-    background: #ebe9f0;
-    color: #343a40;
+    background: var(--border);
+    color: var(--text-h);
 }
 
 /*para pantallas más grandes*/
