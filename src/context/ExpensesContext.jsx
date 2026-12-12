@@ -117,6 +117,7 @@ export function ExpensesProvider({ children }) {
       amount,
       category: nuevoGasto.category,
       notes: nuevoGasto.notes || "",
+      receiptUrl: nuevoGasto.receiptUrl ?? null,
       createdAt: serverTimestamp(),
     }).catch((error) => {
       console.error("Error al guardar el gasto: ", error);

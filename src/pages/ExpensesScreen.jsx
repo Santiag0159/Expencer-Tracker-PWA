@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ExpenseCard from '../components/ExpenseCard'
 import CategoryBadge from '../components/CategoryBadge'
@@ -8,7 +8,10 @@ import { getCategoryIcon } from '../data/categories'
 import {countInvalidAmounts,formatAmount,sumAmounts,} from '../utils/expenses'
 import useNetworkStatus from '../hooks/useNetworkStatus'
 import { optimizarImagen } from '../utils/optimizarImagen'
-import { uploadReceipt } from '../services/cloudinary'
+import { getReceiptThumbnail, uploadReceipt } from '../services/cloudinary'
+
+
+
 const dateFormatter = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
   month: 'long',
@@ -19,12 +22,20 @@ function ExpensesScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const { expenses, syncError, updateExpense } = useExpenses()
+  const { expenses, syncError, updateExpense, removeExpense } = useExpenses()
   const { isOnline } = useNetworkStatus()
   const [isUpdatingReceipt, setIsUpdatingReceipt] = useState(false)
   const [receiptError, setReceiptError] = useState('')
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   const cameraInputRef = useRef(null)
   const galleryInputRef = useRef(null)
+
+  useEffect(() => {
+    setConfirmingDelete(false)
+    setReceiptError('')
+  }, [id])
+
   const invalidAmountCount = countInvalidAmounts(expenses)
   const expense = id
     ? expenses.find((item) => item.id === id)
@@ -63,7 +74,17 @@ function ExpensesScreen() {
       setIsUpdatingReceipt(false)
     }
   }
+  const handleDeleteExpense = async () => {
+    if (!expense || isDeleting) return
 
+    setIsDeleting(true)
+    try {
+      await removeExpense(expense.id)
+      navigate('/expenses', { replace: true })
+    } finally {
+      setIsDeleting(false)
+    }
+  }
   if (id && !expense) {
     return (
       <section className="not-found" aria-labelledby="expense-not-found">
@@ -121,13 +142,13 @@ function ExpensesScreen() {
               <dt>Comprobante</dt>
               <dd>
                 {expense.receiptUrl ? (
-                  <a href={expense.receiptUrl} target="_blank" rel="noreferrer">
-                    <img
-                      src={expense.receiptUrl}
-                      alt={`Comprobante de ${expense.description}`}
-                      className="detail-receipt-img"
-                    />
-                  </a>
+                <a href={expense.receiptUrl} target="_blank" rel="noreferrer">
+                  <img
+                    src={getReceiptThumbnail(expense.receiptUrl, 800)}
+                    alt={`Comprobante de ${expense.description}`}
+                    className="detail-receipt-img"
+                  />
+                </a>
                 ) : (
                   <p className="detail-receipt-empty">Sin comprobante adjunto</p>
                 )}
@@ -195,6 +216,40 @@ function ExpensesScreen() {
               </dd>
             </div>
           </dl>
+          <div className="detail-danger-zone">
+            {!confirmingDelete ? (
+              <button
+                type="button"
+                className="btn-delete-expense"
+                onClick={() => setConfirmingDelete(true)}
+                disabled={isUpdatingReceipt}
+              >
+                Eliminar gasto
+              </button>
+            ) : (
+              <div className="detail-delete-confirm">
+                <p className="detail-delete-text">¿Seguro que querés eliminar este gasto?</p>
+                <div className="detail-delete-actions">
+                  <button
+                    type="button"
+                    className="btn-delete-expense"
+                    onClick={handleDeleteExpense}
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-delete-cancel"
+                    onClick={() => setConfirmingDelete(false)}
+                    disabled={isDeleting}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </article>
       </section>
     )

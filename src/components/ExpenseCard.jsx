@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import CategoryBadge from './CategoryBadge'
 import { getCategoryIcon } from '../data/categories'
 import { formatAmount } from '../utils/expenses'
+import { getReceiptThumbnail } from '../services/cloudinary'
 
 function ExpenseCard({ expense }) {
   return (
@@ -15,6 +16,14 @@ function ExpenseCard({ expense }) {
           <CategoryBadge>{expense.category}</CategoryBadge>
         </span>
       </span>
+      {expense.receiptUrl && (
+        <img
+          src={getReceiptThumbnail(expense.receiptUrl, 200)}
+          alt={`Comprobante de ${expense.description}`}
+          className="expense-card-thumb"
+          loading="lazy"
+        />
+      )}
       <span className="expense-card-amount">
         {formatAmount(expense.amount)}
       </span>
