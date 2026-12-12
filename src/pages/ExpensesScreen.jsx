@@ -1,13 +1,15 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ExpenseCard from '../components/ExpenseCard'
 import CategoryBadge from '../components/CategoryBadge'
-import { mockExpenses } from '../data/mockExpenses'
-
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
+import NewExpenseModal from '../components/NewExpenseModal'
+import { useExpenses } from '../context/ExpensesContext'
+import { getCategoryIcon } from '../data/categories'
+import {
+  countInvalidAmounts,
+  formatAmount,
+  sumAmounts,
+} from '../utils/expenses'
 
 const dateFormatter = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
@@ -15,19 +17,17 @@ const dateFormatter = new Intl.DateTimeFormat('es-AR', {
   year: 'numeric',
 })
 
-const categoryIcons = {
-  Alimentación: '🛒',
-  Transporte: '⛽',
-  Servicios: '🌐',
-}
-
 function ExpensesScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const { expenses, syncError } = useExpenses()
+  const invalidAmountCount = countInvalidAmounts(expenses)
+
   const expense = id
-    ? mockExpenses.find((item) => item.id === id)
+    ? expenses.find((item) => item.id === id)
     : undefined
-  const total = mockExpenses.reduce((sum, expense) => sum + expense.amount, 0)
+  const total = sumAmounts(expenses)
 
   if (id && !expense) {
     return (
@@ -56,12 +56,12 @@ function ExpensesScreen() {
         <article className="detail-card">
           <header className="detail-overview">
             <span className="expense-icon" aria-hidden="true">
-              {categoryIcons[expense.category] ?? '🧾'}
+              {getCategoryIcon(expense.category)}
             </span>
             <div>
               <h1 id="expense-detail-title">{expense.description}</h1>
               <p className="detail-amount">
-                {currencyFormatter.format(expense.amount)}
+                {formatAmount(expense.amount)}
               </p>
             </div>
           </header>
@@ -94,16 +94,58 @@ function ExpensesScreen() {
         <p className="eyebrow">Tu actividad</p>
         <h1 id="expenses-title">Gastos recientes</h1>
         <p className="page-subtitle">
-          {mockExpenses.length} gastos · {currencyFormatter.format(total)} en total
+          {expenses.length} gastos · {formatAmount(total)} en total
         </p>
+        {syncError && (
+          <p className="page-subtitle" role="alert">
+            {syncError}
+          </p>
+        )}
+        {invalidAmountCount > 0 && (
+          <p className="page-subtitle" role="alert">
+            Hay {invalidAmountCount} gastos con un monto no válido. No se
+            incluyen en el total; revisá esos registros en Firebase.
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => setIsModalOpen(true)}
+          style={{
+            marginTop: 12,
+            minHeight: 44,
+            padding: '0 16px',
+            backgroundColor: '#2a514b',
+            color: '#ffffff',
+            border: 'none',
+            borderRadius: 8,
+            fontSize: 16,
+            fontWeight: 'bold',
+            cursor: 'pointer',
+          }}
+        >
+          + Nuevo Gasto
+        </button>
       </div>
-      <ul className="expense-list" aria-label="Lista de gastos">
-        {mockExpenses.map((expense) => (
-          <li key={expense.id}>
-            <ExpenseCard expense={expense} />
-          </li>
-        ))}
-      </ul>
+
+      {expenses.length === 0 ? (
+        <div className="empty-state">
+          <p>No hay gastos registrados todavía.</p>
+          <p>Tocá "+ Nuevo Gasto" para cargar tu primer movimiento.</p>
+        </div>
+      ) : (
+        <ul className="expense-list" aria-label="Lista de gastos">
+          {expenses.map((item) => (
+            <li key={item.id}>
+              <ExpenseCard expense={item} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <NewExpenseModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+      />
     </section>
   )
 }

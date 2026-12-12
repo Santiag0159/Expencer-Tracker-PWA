@@ -1,23 +1,13 @@
 import { Link } from 'react-router-dom'
 import CategoryBadge from './CategoryBadge'
-
-const currencyFormatter = new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  maximumFractionDigits: 0,
-})
-
-const categoryIcons = {
-  Alimentación: '🛒',
-  Transporte: '⛽',
-  Servicios: '🌐',
-}
+import { getCategoryIcon } from '../data/categories'
+import { formatAmount } from '../utils/expenses'
 
 function ExpenseCard({ expense }) {
   return (
     <Link className="expense-card" to={`/expenses/${expense.id}`}>
       <span className="expense-icon" aria-hidden="true">
-        {categoryIcons[expense.category] ?? '🧾'}
+        {getCategoryIcon(expense.category)}
       </span>
       <span className="expense-card-copy">
         <span className="expense-card-title">{expense.description}</span>
@@ -26,7 +16,7 @@ function ExpenseCard({ expense }) {
         </span>
       </span>
       <span className="expense-card-amount">
-        {currencyFormatter.format(expense.amount)}
+        {formatAmount(expense.amount)}
       </span>
       <span className="expense-card-arrow" aria-hidden="true">
         ›
