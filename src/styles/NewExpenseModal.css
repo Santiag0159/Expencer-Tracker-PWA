@@ -70,3 +70,51 @@ input, select, button {
   font-size: 0.9rem;
   margin: 0;
 }
+
+.receipt-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-receipt {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #d0cdd8;
+  border-radius: 8px;
+  background: #f4f2f8;
+  color: #1f1b2e;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.btn-receipt-secondary {
+  background: transparent;
+}
+
+.btn-receipt-remove {
+  border-color: #f2b8b5;
+  background: #fdecec;
+  color: #b3261e;
+}
+
+.receipt-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.receipt-preview img {
+  width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid #e0dce8;
+  background: #f8f7fb;
+}
+
+.receipt-stats {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #666;
+}
