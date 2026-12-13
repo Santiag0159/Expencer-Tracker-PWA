@@ -14,6 +14,9 @@ function ExpenseCard({ expense }) {
         <span className="expense-card-title">{expense.description}</span>
         <span className="expense-card-meta">
           <CategoryBadge>{expense.category}</CategoryBadge>
+          {expense.receiptPending && (
+            <span className="receipt-pending">⏳ Comprobante pendiente</span>
+          )}
         </span>
       </span>
       {expense.receiptUrl && (

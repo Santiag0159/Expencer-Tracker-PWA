@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { collection, addDoc, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
+import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../services/firebase";
 import { normalizeAmount } from "../utils/expenses";
 
@@ -109,19 +109,25 @@ export function ExpensesProvider({ children }) {
 
     if (!description || amount === null || amount <= 0) {
       console.error("No se puede guardar el gasto: descripción o monto inválido.");
-      return;
+      return null;
     }
 
-    addDoc(collection(db, "expenses"), {
+    // El id se genera en el momento, aunque no haya conexión.
+    const expenseRef = doc(collection(db, "expenses"));
+
+    setDoc(expenseRef, {
       description,
       amount,
       category: nuevoGasto.category,
       notes: nuevoGasto.notes || "",
       receiptUrl: nuevoGasto.receiptUrl ?? null,
+      receiptPending: nuevoGasto.receiptPending ?? false,
       createdAt: serverTimestamp(),
     }).catch((error) => {
       console.error("Error al guardar el gasto: ", error);
     });
+
+    return expenseRef.id;
   };
 
   const removeExpense = async (id) => {
@@ -139,7 +145,7 @@ export function ExpensesProvider({ children }) {
     console.error("Error al actualizar el gasto: ", error);
     throw error;
   }
-};
+ };
 
   return (
     <ExpensesContext.Provider

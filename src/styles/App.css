@@ -592,3 +592,13 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.receipt-pending {
+  margin-left: 8px;
+  font-size: 0.75rem;
+  color: #92400e;
+}
+
+:root[data-theme="dark"] .receipt-pending {
+  color: #fbbf24;
+}

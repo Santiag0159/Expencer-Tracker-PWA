@@ -4,6 +4,7 @@ import { useExpenses } from '../context/ExpensesContext';
 import { normalizeAmount } from '../utils/expenses';
 import { optimizarImagen } from '../utils/optimizarImagen';
 import { uploadReceipt } from '../services/cloudinary';
+import { savePendingReceipt } from '../services/pendingReceipts';
 import useNetworkStatus from '../hooks/useNetworkStatus';
 import CameraCapture from './CameraCapture';
 import '../styles/NewExpenseModal.css';
@@ -21,7 +22,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
   const dialogRef = useRef(null);
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
-  const { addExpense } = useExpenses();
+  const { addExpense, updateExpense } = useExpenses();
   const { isOnline } = useNetworkStatus();
 
   const [description, setDescription] = useState('');
@@ -137,17 +138,37 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     };
   };
 
-  const saveExpense = (datosValidos, receiptUrl) => {
-    addExpense({
+  const saveExpense = (datosValidos, receiptUrl, receiptPending = false) => {
+    const expenseId = addExpense({
       description: datosValidos.description,
       amount: datosValidos.amount,
       category: datosValidos.category,
       date: new Date().toISOString().split('T')[0],
       notes: '',
       receiptUrl,
+      receiptPending,
     });
 
     resetAndClose();
+    return expenseId;
+  };
+
+  // Guarda el gasto marcado como "comprobante pendiente" y deja la foto
+  // en IndexedDB para subirla cuando vuelva la conexión.
+  const queueReceipt = async (datosValidos) => {
+    const blob = receiptBlob;
+    const expenseId = saveExpense(datosValidos, null, true);
+    if (!expenseId) return;
+
+    try {
+      await savePendingReceipt(expenseId, blob);
+    } catch (err) {
+      console.error('No se pudo guardar el comprobante pendiente: ', err);
+      updateExpense(expenseId, { receiptPending: false }).catch(() => {});
+      window.alert(
+        'El gasto se guardó, pero no se pudo guardar el comprobante en este dispositivo.'
+      );
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -162,6 +183,12 @@ export default function NewExpenseModal({ isOpen, onClose }) {
 
     if (!receiptBlob) {
       saveExpense(datosValidos, null);
+      return;
+    }
+
+    // Sin conexión: no intentamos subir, dejamos el comprobante en la cola.
+    if (!isOnline) {
+      await queueReceipt(datosValidos);
       return;
     }
 
@@ -190,6 +217,15 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     saveExpense(datosValidos, null);
   };
 
+  const handleQueueForLater = async () => {
+    if (isUploading || isProcessingImage || !receiptBlob) return;
+
+    const datosValidos = validateFields();
+    if (!datosValidos) return;
+
+    await queueReceipt(datosValidos);
+  };
+
   const handleDialogCancel = (e) => {
     if (isUploading) {
       e.preventDefault();
@@ -209,6 +245,13 @@ export default function NewExpenseModal({ isOpen, onClose }) {
           <div className="receipt-actions">
             <button type="submit" className="btn-receipt">
               Reintentar
+            </button>
+            <button
+              type="button"
+              className="btn-receipt btn-receipt-secondary"
+              onClick={handleQueueForLater}
+            >
+              Guardar y subir después
             </button>
             <button
               type="button"
@@ -270,7 +313,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
           <label>Comprobante (opcional)</label>
           {!isOnline && (
             <p className="offline-warning" role="status">
-              Sin conexión: la carga de comprobantes está deshabilitada. Podés guardar el gasto sin comprobante igualmente.
+              Sin conexión: podés sacar la foto igual. El comprobante se guarda en el dispositivo y se sube solo cuando vuelva internet.
             </p>
           )}
           <input
@@ -304,7 +347,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                 type="button"
                 className="btn-receipt"
                 onClick={() => setIsCameraOpen(true)}
-                disabled={isProcessingImage || isUploading || !isOnline}
+                disabled={isProcessingImage || isUploading}
               >
                 📷 Fotografiar comprobante
               </button>
@@ -312,7 +355,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                 type="button"
                 className="btn-receipt btn-receipt-secondary"
                 onClick={() => galleryInputRef.current?.click()}
-                disabled={isProcessingImage || isUploading || !isOnline}
+                disabled={isProcessingImage || isUploading}
               >
                 Elegir de la galería
               </button>
@@ -330,7 +373,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
                   type="button"
                   className="btn-receipt"
                   onClick={() => setIsCameraOpen(true)}
-                  disabled={isProcessingImage || isUploading || !isOnline}
+                  disabled={isProcessingImage || isUploading}
                 >
                   Volver a tomar
                 </button>

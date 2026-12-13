@@ -1,9 +1,11 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import useNetworkStatus from "../hooks/useNetworkStatus";
+import usePendingUploads from "../hooks/usePendingUploads";
 import "../styles/App.css";
 
 function MainLayout() {
   const { isOnline } = useNetworkStatus();
+  usePendingUploads();
 
   const getNavLinkClass = ({ isActive }) =>
     isActive ? "bottom-nav-link active" : "bottom-nav-link";
@@ -22,7 +24,7 @@ function MainLayout() {
 
       {!isOnline && (
         <div className="offline-banner" role="status" aria-live="polite">
-          Sin conexión — Los gastos se guardarán localmente, pero no podrás cargar comprobantes hasta recuperar internet.
+          Sin conexión — Los gastos se guardan en el dispositivo y los comprobantes se suben solos cuando vuelva internet.
         </div>
       )}
 
