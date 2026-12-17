@@ -28,6 +28,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
+  const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
 
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -74,6 +75,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
     setDescription('');
     setAmount('');
     setCategory('');
+    setNotes('');
     setError('');
     setUploadFailed(false);
     setIsCameraOpen(false);
@@ -135,6 +137,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
       description: trimmedDescription,
       amount: parsedAmount,
       category,
+      notes: notes.trim(),
     };
   };
 
@@ -144,7 +147,7 @@ export default function NewExpenseModal({ isOpen, onClose }) {
       amount: datosValidos.amount,
       category: datosValidos.category,
       date: new Date().toISOString().split('T')[0],
-      notes: '',
+      notes: datosValidos.notes,
       receiptUrl,
       receiptPending,
     });
@@ -307,6 +310,19 @@ export default function NewExpenseModal({ isOpen, onClose }) {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="expenseNotes">Nota</label>
+          <textarea
+            id="expenseNotes"
+            name="notes"
+            rows={3}
+            maxLength={200}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            disabled={isUploading}
+          />
         </div>
 
         <div className="form-group">
