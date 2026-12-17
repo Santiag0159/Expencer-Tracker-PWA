@@ -50,6 +50,7 @@
 
 input,
 select,
+textarea,
 button {
   min-height: 44px;
   font-size: 16px; /* 16px evita el auto-zoom en Safari/iOS */
@@ -59,9 +60,15 @@ button {
 }
 
 .expense-form input,
+.expense-form textarea,
 .expense-form select {
   background-color: var(--bg);
   color: var(--text-h);
+}
+
+.expense-form textarea {
+  font-family: inherit;
+  resize: vertical;
 }
 
 .button-group {
